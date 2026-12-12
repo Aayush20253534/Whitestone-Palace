@@ -1,12 +1,22 @@
 # The White Stone Palace
-First website draft for the hotel in Naini, Prayagraj. Built with Next.js and GSAP. The room imagery is taken from the property's existing footage; replace it with original high-resolution assets when available.
 
-## Run locally
+Next.js hotel preview for Naini, Prayagraj. The homepage uses GSAP ScrollTrigger to sequence three cleaned reference stills. The movement is created in the browser. The photographs are not continuous walkthrough footage.
+
+## Local preview
+
 ```sh
 npm ci
-npm run dev
+npm run build
+npm run check
+npx playwright install chromium
+npm test
+npm run start
 ```
-Open http://localhost:3000. Homepage and /rooms send availability enquiries to the hotel's WhatsApp number. The site does not take payments or confirm bookings.
 
-## Before public launch
-Confirm canonical domain, booking policies and final media. Search indexing is intentionally off while the site is being reviewed. The façade is the temporary brand mark. Maps opens a location search for the hotel.
+Open http://localhost:3000 and /rooms. Run `npm run dev` for live editing. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an existing Chromium binary.
+
+Desktop screens at least 960 × 680 use a native sticky stage with scroll-linked masks. On smaller screens the chapters stack with short CSS transitions where supported. Reduced motion and failed script loads leave the document readable. All contact links are ordinary HTML anchors. WhatsApp opens an enquiry only. No payments or reservations are processed.
+
+## Review
+
+Check the final domain, hotel policies and media before launch. The façade crop is the temporary mark. Search indexing is intentionally disabled. Google Maps opens a search for the hotel.

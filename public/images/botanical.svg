@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="490" viewBox="0 0 360 490" fill="none" stroke="#d6b076" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="leaf">
+      <path d="M0 0C-31-22-22-55 2-83 1-68 36-31 0 0ZM0 0Q-6-34 2-82"/>
+      <path d="M-1-7Q-5-21-16-25M-2-17Q-6-31-18-36M-2-28Q-8-42-16-47M-2-40Q-7-53-11-57M-2-53-6-65M0-9Q4-21 14-25M-2-20Q4-34 15-37M-2-31Q4-45 13-48M-2-42Q2-54 9-58M-1-53 6-65" stroke-width=".65"/>
+    </g>
+    <g id="bloom">
+      <path d="M1 1C-35-10-29-37-20-50-12-39 10-41 1 1ZM1 1C6-24 23-27 47-14 32-10 28 12 1 1ZM1 1Q15 23-12 44C-12 24-27 14 1 1Z"/>
+      <path d="M1 1Q-15-11-20-49M-5-8-19-16M-12-21-8-34M-14-26-24-32M1 1Q9-10 46-14M10-6 27-4M19-9 26-17M1 1Q-10 17-12 43M-7 16-11 13M-9 25 0 16" stroke-width=".7"/>
+      <circle r="2.8"/><circle cx="-5" cy="-2" r="2"/><circle cx="4" cy="4" r="2"/>
+    </g>
+  </defs>
+  <path d="M103 496C126 434 219 427 240 334S295 210 315 145Q329 99 310 40M116 474C163 424 218 425 241 335M226 372Q234 313 203 284T176 214M211 292Q183 259 127 257M303 172Q275 127 289 87M247 307Q274 261 331 244L369 221M170 429Q129 406 73 427T-4 400M278 232Q323 214 369 121M182 422Q200 399 183 358"/>
+  <use href="#leaf" transform="translate(312 54) rotate(-28) scale(.54)"/>
+  <use href="#leaf" transform="translate(320 115) rotate(38) scale(.79)"/>
+  <use href="#leaf" transform="translate(286 126) rotate(-58) scale(.75)"/>
+  <use href="#leaf" transform="translate(318 194) rotate(-10) scale(.57)"/>
+  <use href="#leaf" transform="translate(275 242) rotate(-34) scale(1.03)"/>
+  <use href="#leaf" transform="translate(294 258) rotate(98) scale(.85)"/>
+  <use href="#leaf" transform="translate(197 279) rotate(-78) scale(.97)"/>
+  <use href="#leaf" transform="translate(221 309) rotate(-4) scale(.74)"/>
+  <use href="#leaf" transform="translate(242 334) rotate(64) scale(1.16)"/>
+  <use href="#leaf" transform="translate(216 391) rotate(97) scale(1.13)"/>
+  <use href="#leaf" transform="translate(190 384) rotate(-53) scale(.94)"/>
+  <use href="#leaf" transform="translate(143 421) rotate(-67) scale(1.15)"/>
+  <use href="#leaf" transform="translate(159 437) rotate(-115) scale(.9)"/>
+  <use href="#leaf" transform="translate(174 433) rotate(112) scale(1.34)"/>
+  <use href="#bloom" transform="translate(311 78) rotate(6) scale(.72)"/>
+  <use href="#bloom" transform="translate(283 149) rotate(46) scale(.6)"/>
+  <use href="#bloom" transform="translate(348 218) rotate(-28) scale(.88)"/>
+  <use href="#bloom" transform="translate(180 216) rotate(35) scale(.85)"/>
+  <use href="#bloom" transform="translate(136 251) rotate(-5) scale(.66)"/>
+  <use href="#bloom" transform="translate(181 335) rotate(10) scale(.83)"/>
+  <use href="#bloom" transform="translate(244 359) rotate(-70) scale(.68)"/>
+  <use href="#bloom" transform="translate(48 435) rotate(70) scale(.81)"/>
+  <use href="#bloom" transform="translate(18 407) rotate(16) scale(.66)"/>
+</svg>
