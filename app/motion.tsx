@@ -42,13 +42,48 @@ export default function Film(){
     let lastFrame=0
     let decoded=false
 
-    // Only request a new frame once the previous seek is complete. Otherwise slow
-    // decoders can starve while a finger stays in motion.
+    let previousMove=-Infinity
+    let speed=0
+    let steps=0
+    let tracking=false
+    let allowPlay=true
+
+    // While scrolling steadily forward, use continuous decoding. Random seeks
+    // are much more expensive, especially on devices with software decoders.
+    function follow(now:number){
+      const gap=desired-video.currentTime
+      const moving=now-previousMove<72 && steps>=2 && speed>=.26 && speed<=5.5
+      if(!allowPlay || !moving || gap>.85 || gap<-.025 || video.seeking) return false
+      const rate=Math.max(.25,Math.min(6,speed+4*(gap-speed*.04)))
+      if(Math.abs(rate-video.playbackRate)>.18) video.playbackRate=rate
+      if(!tracking){
+        tracking=true
+        video.muted=true
+        video.play().catch(error=>{
+          if(error.name!=='AbortError') allowPlay=false
+        })
+      }
+      shown=video.currentTime
+      sync()
+      schedule()
+      return true
+    }
+    function stop(){
+      if(tracking){
+        tracking=false
+        video.pause()
+        video.playbackRate=1
+      }
+    }
+    // For reverse motion, jumps and final positioning, wait for completion
+    // before asking for another frame. Multiple seeks can starve the decoder.
     function draw(now:number){
       frame=0
       if(!enabled) return
       const dt=Math.min(80,now-lastFrame)
       lastFrame=now
+      if(follow(now)) return
+      stop()
       const gap=desired-shown
       shown=Math.abs(gap)<.018?desired:shown+gap*(1-Math.exp(-dt/84))
       if(!video.seeking && Math.abs(video.currentTime-shown)>1/48) video.currentTime=shown
@@ -67,7 +102,21 @@ export default function Film(){
       if(!enabled) return
       const size=host.offsetHeight-host.firstElementChild!.clientHeight
       const progress=-host.getBoundingClientRect().top/Math.max(1,size)
-      desired=Math.min(1,Math.max(0,progress))*duration
+      const next=Math.min(1,Math.max(0,progress))*duration
+      if(next!==desired){
+        const now=performance.now()
+        const interval=now-previousMove
+        const delta=next-desired
+        if(delta>0 && interval<110){
+          const sample=delta*1000/Math.max(interval,8)
+          speed=steps?speed*.74+sample*.26:sample
+          steps++
+        }else{
+          steps=speed=0
+        }
+        desired=next
+        previousMove=now
+      }
       schedule()
     }
     function sync(){
@@ -87,6 +136,9 @@ export default function Film(){
       measure()
     }
     function reset(){
+      stop()
+      previousMove=-Infinity
+      steps=speed=0
       decoded=false
       enabled=false
       cancelAnimationFrame(frame)
@@ -116,6 +168,7 @@ export default function Film(){
     motion.addEventListener('change',setup)
     setup()
     return ()=>{
+      stop()
       enabled=false
       cancelAnimationFrame(frame)
       video.removeEventListener('loadeddata',loaded)
