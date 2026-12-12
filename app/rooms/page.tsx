@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Arrow, chat, Contact, Header, rooms } from '../shared'
+import { Arrow, availability, Contact, Header, rooms, Sun } from '../shared'
 import Gallery from './gallery'
 
 export const metadata:Metadata = {
@@ -9,13 +9,13 @@ export const metadata:Metadata = {
 
 export default function Rooms(){
   return <>
-    <Header rooms/>
-    <main id="content">
+    <Header isRooms/>
+    <main id="content" className="room-page">
       <section className="room-heading">
-        <p className="label">Guest rooms</p>
+        <p className="eyebrow"><Sun/>The rooms</p>
         <h1>Room to <em>unwind.</em></h1>
-        <p>Explore the details of our rooms in Naini. Ask us which rooms are available for your dates.</p>
-        <a className="button" href={chat()}>Check availability <Arrow/></a>
+        <p className="body">Take a closer look at the rooms in Naini. For current rates or a particular room, ask our team about your dates.</p>
+        <a className="pill dark" href={availability}>Ask about rooms <Arrow/></a>
       </section>
       <Gallery images={rooms}/>
       <Contact/>

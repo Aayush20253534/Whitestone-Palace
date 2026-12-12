@@ -1,61 +1,33 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { Arrow, chat, Contact, Header, rooms } from './shared'
-import Motion from './motion'
-
-const chapters = [
-  {
-    label: 'Naini, Prayagraj',
-    title: <h1>The White<br/>Stone <em>Palace</em></h1>,
-    text: 'Flower-lined balconies on the outside. A quiet place to rest after a day in Prayagraj.',
-    name: 'The façade',
-    alt: 'The White Stone Palace with flower-lined balconies and the hotel sign at the entrance',
-    src: '/images/palace-clean.webp',
-  },
-  {
-    label: 'Inside the palace',
-    title: <h2>Settle <em>in.</em></h2>,
-    text: 'The light softens at the edges of the ceiling. Deep teal stands out against crisp white linen.',
-    name: 'The guest room',
-    alt: rooms[0].alt,
-    src: rooms[0].src,
-  },
-  {
-    label: 'A closer look',
-    title: <h2>Wood <em>&amp; light.</em></h2>,
-    text: 'Slender lines of light trace the grain of the wood. A small arrangement of flowers sits on each side of the bed.',
-    name: 'The details',
-    alt: rooms[1].alt,
-    src: rooms[1].src,
-  },
-]
+import { Arrow, Contact, Header, rooms, Sun } from './shared'
+import Film from './motion'
 
 export default function Home(){
   return <>
     <Header/>
     <main id="content">
-      <section className="story" aria-label="A look inside the hotel">
-        <div className="stage">
-          {chapters.map(({label,title,text,name,src,alt},i) =>
-            <article key={src} className="chapter">
-              <div className="copy">
-                <p className="label">{label}</p>
-                {title}
-                <p className="intro">{text}</p>
-              </div>
-              <figure>
-                <Image src={src} alt={alt} fill unoptimized preload={i===0} loading={i===0?undefined:'lazy'}/>
-                <figcaption><span>0{i+1}</span> {name}</figcaption>
-              </figure>
-            </article>
-          )}
-          <div className="actions">
-            <a className="button" href={chat()}>Check availability <Arrow/></a>
-            <Link className="line-link" href="/rooms">Explore rooms <Arrow direction="right"/></Link>
-          </div>
-          <a href="#enquire" className="skip">Skip to enquiries</a>
-          <Motion/>
+      <Film/>
+      <section className="inside" id="rooms" aria-labelledby="stay">
+        <div className="inside-copy">
+          <p className="eyebrow">The rooms</p>
+          <h2 id="stay">A quiet place <br/>to <em>return to.</em></h2>
+          <p className="body">Deep teal against white linen, or slender lights set into warm wood. Take a closer look at the rooms before your visit to Prayagraj.</p>
+          <Link className="line" href="/rooms">View rooms <Arrow/></Link>
         </div>
+        <figure className="room-photo tall">
+          <Image src={rooms[0].src} fill unoptimized alt={rooms[0].alt}/>
+        </figure>
+        <figure className="room-photo arch">
+          <Image src={rooms[1].src} fill unoptimized alt={rooms[1].alt}/>
+          <div className="seal" aria-hidden="true">
+            <svg viewBox="0 0 160 160">
+              <defs><path id="ring" d="M80,80m-59,0a59,59 0 1,1 118,0a59,59 0 1,1 -118,0"/></defs>
+              <text><textPath href="#ring" textLength="369">THE WHITE STONE PALACE  ✦  PRAYAGRAJ  ✦  </textPath></text>
+            </svg>
+            <Sun/>
+          </div>
+        </figure>
       </section>
       <Contact/>
     </main>

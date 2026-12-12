@@ -1,112 +1,192 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { Arrow } from './shared'
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
+import { Arrow, Sun } from './shared'
 
-export default function Motion(){
-  const controls = useRef<HTMLDivElement>(null)
+const desktop='/film/palace.mp4'
+const mobile='/film/portrait.mp4'
+const portrait='(max-aspect-ratio: 4/5)'
+const reduced='(prefers-reduced-motion: reduce)'
+const duration=16-1/24
+const stops=[0,7.35,14.85]
+const chapters=[
+  {title:<>The White <br/>Stone <em>Palace</em></>, label:'Naini, Prayagraj'},
+  {title:<>A shade<br/>of <em>teal.</em></>, label:'The guest rooms'},
+  {title:<>A warmer<br/><em>glow.</em></>, label:'The details'},
+]
+function indexAt(time:number){
+  return time<5.22?0:time<10.02?1:2
+}
 
-  useEffect(() => {
-    const panel = controls.current!
-    const story = panel.closest<HTMLElement>('.story')!
-    const media = matchMedia('(min-width: 960px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)')
-    let animation: {revert():void} | undefined
-    let generation = 0
+export default function Film(){
+  const stage=useRef<HTMLElement>(null)
+  const background=useRef<HTMLVideoElement>(null)
+  const player=useRef<HTMLVideoElement>(null)
+  const modal=useRef<HTMLDialogElement>(null)
+  const [current,setCurrent]=useState(0)
+  const [ready,setReady]=useState(false)
+  const [unavailable,setUnavailable]=useState(false)
 
-    async function setup(){
-      const id = ++generation
-      animation?.revert()
-      if(!media.matches) return
-      const [{gsap}, {ScrollTrigger}] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')])
-      if(id !== generation || !media.matches) return
-      gsap.registerPlugin(ScrollTrigger)
-      const shots = Array.from(story.querySelectorAll('figure'))
-      const titles = story.querySelectorAll<HTMLElement>('.copy')
-      const captions = story.querySelectorAll('figcaption')
-      const counter = panel.querySelector('output')!
-      const bar = panel.querySelector('.track i')
-      const steps = shots.length - 1
-      const buttons = Array.from(panel.querySelectorAll('.progress button'))
-      const scroll = panel.querySelector<HTMLButtonElement>('.scroll-label')!
+  useEffect(()=>{
+    const host=stage.current!
+    const video=background.current!
+    const motion=matchMedia(reduced)
+    const vertical=matchMedia(portrait)
+    const dataSaver=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData
+    let frame=0
+    let enabled=false
+    let lastChapter=0
+    let desired=0
+    let shown=0
+    let lastFrame=0
+    let decoded=false
 
-      animation = gsap.context(() => {
-        story.dataset.motion = 'on'
-        const timeline = gsap.timeline({
-          defaults:{ease:'none'},
-          scrollTrigger:{trigger:story, start:'top top', end:'bottom bottom', scrub:0.35, invalidateOnRefresh:true},
-          onUpdate(){
-            const time = this.time()
-            const index = Math.round(time)
-            if (counter.value === '0' + (index+1)) return
-            counter.value = '0' + (index+1)
-            buttons[0].setAttribute('aria-disabled', String(index === 0))
-            buttons[1].setAttribute('aria-disabled', String(index === steps))
-          }
-        })
-        timeline.fromTo(bar,{scaleX:1/shots.length},{scaleX:1,duration:steps},0)
-        shots.forEach((shot,i)=>{
-          const photo = shot.querySelector('img')
-          if(i>0){
-            // An arched opening grows into a full frame as the next room comes into focus.
-            timeline.fromTo(shot,{
-              clipPath:'inset(100% 45% 0% 45% round 50% 50% 0% 0%)'
-            },{
-              clipPath:'inset(0% 0% 0% 0% round 0% 0% 0% 0%)',
-              duration:0.76, ease:'power2.inOut'
-            },i-0.87)
-            timeline.set(titles[i],{opacity:1},i-0.5)
-            timeline.fromTo(titles[i],{y:24},{y:0,duration:0.29,ease:'power2.out'},i-0.5)
-            timeline.fromTo(captions[i],{opacity:0,y:10},{opacity:1,y:0,duration:0.2},i-0.25)
-          }
-          if(i<steps){
-            timeline.to(captions[i],{opacity:0,y:-10,duration:0.2},i+0.28)
-            timeline.to(titles[i],{y:-24,duration:0.18,ease:'power1.in'},i+0.32)
-            timeline.set(titles[i],{opacity:0},i+0.5)
-          }
-          timeline.fromTo(photo,{scale:i===1?1.22:1,yPercent:i===1?3:0},{
-            scale:i===1?1:i===2?1.32:1.15,
-            yPercent:i===1?0:-4,
-            duration:i===0?1:i===1?1.76:0.88
-          },i===0?0:i-0.88)
-        })
-        const move = (event:Event) => {
-          const trigger = timeline.scrollTrigger!
-          const current = Math.round(trigger.progress * steps)
-          const dir = event.currentTarget === buttons[0] ? -1 : 1
-          const next = current + dir
-          if(next>steps && event.currentTarget===scroll) document.getElementById('enquire')?.scrollIntoView({behavior:'smooth'})
-          if(next<0 || next>steps) return
-          window.scrollTo({top:trigger.start+(trigger.end-trigger.start)*next/steps,behavior:'smooth'})
-        }
-        buttons.concat(scroll).forEach(button => button.addEventListener('click',move))
-        ScrollTrigger.refresh()
-        return () => {
-          delete story.dataset.motion
-          buttons.concat(scroll).forEach(button => button.removeEventListener('click',move))
-        }
-      }, story)
+    // Only request a new frame once the previous seek is complete. Otherwise slow
+    // decoders can starve while a finger stays in motion.
+    function draw(now:number){
+      frame=0
+      if(!enabled) return
+      const dt=Math.min(80,now-lastFrame)
+      lastFrame=now
+      const gap=desired-shown
+      shown=Math.abs(gap)<.018?desired:shown+gap*(1-Math.exp(-dt/84))
+      if(!video.seeking && Math.abs(video.currentTime-shown)>1/48) video.currentTime=shown
+      if(shown!==desired) frame=requestAnimationFrame(draw)
     }
-    function update(){
-      setup().catch(() => {
-        animation?.revert()
-        delete story.dataset.motion
-      })
+    function schedule(){
+      if(!frame && enabled) frame=requestAnimationFrame(draw)
     }
-    update()
-    media.addEventListener('change',update)
-    return () => {
-      generation++
-      media.removeEventListener('change',update)
-      animation?.revert()
+    function measure(){
+      // A late download must not push the rooms or footer out from under a reader.
+      if(!enabled && decoded && host.getBoundingClientRect().top>=-1){
+        enabled=true
+        setReady(true)
+        host.dataset.film='ready'
+      }
+      if(!enabled) return
+      const size=host.offsetHeight-host.firstElementChild!.clientHeight
+      const progress=-host.getBoundingClientRect().top/Math.max(1,size)
+      desired=Math.min(1,Math.max(0,progress))*duration
+      schedule()
+    }
+    function sync(){
+      if(!enabled)return
+      const time=video.currentTime
+      const next=indexAt(time)
+      host.style.setProperty('--time',String(time/duration))
+      if(next!==lastChapter){
+        lastChapter=next
+        setCurrent(next)
+      }
+      if(Math.abs(time-desired)>1/48) schedule()
+    }
+    function loaded(){
+      if(motion.matches || dataSaver || !video.videoWidth)return
+      decoded=true
+      measure()
+    }
+    function reset(){
+      decoded=false
+      enabled=false
+      cancelAnimationFrame(frame)
+      frame=0
+      lastChapter=desired=shown=0
+      delete host.dataset.film
+      host.style.removeProperty('--time')
+      setCurrent(0)
+      setReady(false)
+    }
+    function setup(){
+      reset()
+      if(motion.matches || dataSaver){
+        video.removeAttribute('src')
+        video.load()
+        return
+      }
+      video.src=vertical.matches?mobile:desktop
+      video.load()
+    }
+    video.addEventListener('loadeddata',loaded)
+    video.addEventListener('seeked',sync)
+    video.addEventListener('error',reset)
+    window.addEventListener('scroll',measure,{passive:true})
+    window.addEventListener('resize',measure)
+    vertical.addEventListener('change',setup)
+    motion.addEventListener('change',setup)
+    setup()
+    return ()=>{
+      enabled=false
+      cancelAnimationFrame(frame)
+      video.removeEventListener('loadeddata',loaded)
+      video.removeEventListener('seeked',sync)
+      video.removeEventListener('error',reset)
+      window.removeEventListener('scroll',measure)
+      window.removeEventListener('resize',measure)
+      vertical.removeEventListener('change',setup)
+      motion.removeEventListener('change',setup)
     }
   },[])
 
-  return <div className="controls" ref={controls}>
-    <button className="scroll-label"><span className="circle"><Arrow direction="down"/></span> Scroll to explore</button>
-    <div className="progress">
-      <button className="circle" aria-label="Previous photograph" aria-disabled="true"><Arrow direction="left"/></button>
-      <output aria-label="Current photograph">01</output><span className="track"><i/></span>03
-      <button className="circle" aria-label="Next photograph"><Arrow direction="right"/></button>
+  function jump(index:number){
+    if(index<0 || index>=stops.length) return
+    const host=stage.current!
+    const distance=host.offsetHeight-host.firstElementChild!.clientHeight
+    const top=host.getBoundingClientRect().top+window.scrollY
+    window.scrollTo({top:top+distance*stops[index]/duration,behavior:'smooth'})
+  }
+  function openFilm(event:React.MouseEvent<HTMLAnchorElement>){
+    if(!modal.current?.showModal || event.metaKey || event.ctrlKey || event.shiftKey) return
+    event.preventDefault()
+    setUnavailable(false)
+    const film=player.current!
+    modal.current.showModal()
+    film.src=matchMedia(portrait).matches?mobile:desktop
+    film.play().catch(()=>{if(film.error)setUnavailable(true)})
+  }
+
+  return <section className="cinema" aria-label="The hotel in photographs" ref={stage}>
+    <div className="screen">
+      <div className="scene" aria-hidden="true">
+        <picture>
+          <source srcSet="/film/arrival-mobile.webp" media={portrait}/>
+          <img src="/film/arrival.webp" alt="" fetchPriority="high"/>
+        </picture>
+        <video muted playsInline preload="auto" ref={background} disablePictureInPicture/>
+      </div>
+      <div className="hero-copy">
+        <div className="titles">
+          {chapters.map(({title,label},i)=>
+            <div key={label} className={'title '+(current===i?'active':'')} aria-hidden={i!==0}>
+              <p className="eyebrow"><Sun/>{label}</p>
+              {i===0?<h1>{title}</h1>:<div className="display">{title}</div>}
+            </div>
+          )}
+        </div>
+        <div className="actions">
+          <Link className="pill light" href="/rooms">Explore rooms <Arrow/></Link>
+          <a className="play" href={desktop} onClick={openFilm}>
+            <span className="round"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2.6v12.8L15.7 9Z" fill="currentColor"/></svg></span>
+            Play film
+          </a>
+        </div>
+      </div>
+      <div className="cinema-bottom">
+        <a className="scroll" href="#rooms"><Arrow direction="down"/>Discover the rooms</a>
+        {ready && <div className="film-nav" role="group" aria-label="Film chapters">
+          <span className="numbers" aria-live="polite">0{current+1}<span className="meter"><i/></span>03</span>
+          <button aria-label="Previous scene" className="round" aria-disabled={!current} onClick={()=>jump(current-1)}><Arrow direction="left"/></button>
+          <button aria-label="Next scene" className="round" aria-disabled={current===2} onClick={()=>jump(current+1)}><Arrow direction="right"/></button>
+        </div>}
+      </div>
     </div>
-  </div>
+    <dialog ref={modal} aria-label="Palace in Light" className="cinema-player"
+      onClick={event=>{if(event.target===modal.current)modal.current.close()}}
+      onClose={()=>{player.current?.pause()}}>
+      <form method="dialog"><button className="round" aria-label="Close film">×</button></form>
+      <video controls playsInline onError={()=>setUnavailable(true)} ref={player} preload="none" aria-label="A film made from photographs of the flower-lined palace, teal headboard and illuminated wood panels. Instrumental music only."/>
+      {unavailable && <p>Video unavailable. <a href={desktop}>Open the MP4</a></p>}
+      <div className="credits"><span>Palace in Light</span> <span>A film made from hotel photographs</span></div>
+    </dialog>
+  </section>
 }
