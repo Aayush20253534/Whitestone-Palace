@@ -1,0 +1,15 @@
+import {test,expect} from '@playwright/test'
+test('homepage to rooms and direct contact',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await page.goto('/')
+ await expect(page.getByRole('heading',{level:1})).toContainText('Stone Palace')
+ const enquiry=page.getByRole('link',{name:'Check availability'})
+ await expect(enquiry).toHaveAttribute('href',/^https:\/\/wa\.me\/919580193065\?text=/)
+ await expect.poll(()=>page.locator('.hero-photo img').evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0)
+ await page.getByRole('link',{name:'Explore rooms'}).click()
+ await expect(page).toHaveURL(/\/rooms$/)
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Room to unwind.')
+ await expect(page.locator('.gallery img')).toHaveCount(4)
+ await expect(page.getByRole('link',{name:'Get directions'})).toHaveAttribute('href',/google\.com\/maps/)
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth))
+})
